@@ -33,6 +33,7 @@
   "dependencies": {
     "@scure/base": "^2.0.0",
     "arg": "^5.0.2",
-    "dash-platform-sdk": "1.6.0"
+    "dash-platform-sdk": "1.7.0",
+    "dash-platform-shielded": "0.0.4"
   }
 }

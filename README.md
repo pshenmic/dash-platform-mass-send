@@ -42,3 +42,26 @@ npx dash-platform-mass-send --private-keys-path private_keys.txt --network testn
 
 #### Transfer specific amount of credits to another Platform Identity:
 `npx dash-platform-mass-send --private-keys-path private_keys.txt --network testnet --recipient HT3pUBM1Uv2mKgdPEN1gxa7A4PdsvNY89aJbdSKQb5wR --type transfer --amount 10000000`
+
+#### Transfer all credits to a Dash shielded address:
+`npx dash-platform-mass-send --private-keys-path private_keys.txt --network testnet --recipient tdash1z... --type transfer`
+
+#### Transfer specific amount of credits to a Dash shielded address:
+`npx dash-platform-mass-send --private-keys-path private_keys.txt --network testnet --recipient tdash1z... --type transfer --amount 10000000`
+
+#### Shield all credits with the withdrawal mode:
+`npx dash-platform-mass-send --private-keys-path private_keys.txt --network testnet --recipient tdash1z... --type withdrawal`
+
+A shielded address is detected by its prefix (`dash1z` on mainnet, `tdash1z` on testnet), so it works
+with both `--type transfer` and `--type withdrawal`: instead of transferring the credits to another
+identity or withdrawing them to a Dash Core address, they are shielded into the shielded pool.
+Mass shielding works only with the payout address private key, which is the TRANSFER purpose key of the
+identity — an OWNER key can not sign it.
+
+Shielding costs more than a plain transfer or withdrawal, because the state transition carries the
+Orchard proof (~8 kB), so the default fee is 150000000 credits. Use `--fee` to reserve a different
+amount.
+
+The private key of the shielded address itself is never needed by this tool — the credits are
+shielded to an address that only its owner (the one holding the seed) can spend.
+

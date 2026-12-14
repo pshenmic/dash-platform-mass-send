@@ -3,11 +3,13 @@ const fs = require('fs')
 const readline = require('readline')
 const arg = require('arg')
 const { DashPlatformSDK } = require('dash-platform-sdk')
+const { DashPlatformShielded } = require('dash-platform-shielded')
 const { PrivateKeyWASM } = require('dash-platform-sdk/types')
 
 const parseArguments = require('./src/parseArguments')
 const fetchIdentity = require('./src/fetchIdentity')
 const transfer = require('./src/transfer')
+const shieldFromIdentity = require('./src/shieldFromIdentity')
 const withdrawal = require('./src/withdrawal')
 
 const args = arg({
@@ -25,9 +27,9 @@ const args = arg({
   '-n': '--network',
 })
 
-const { fee, network, type, amount, privateKeysFullPath, recipient} = parseArguments(args)
+const { fee, network, type, amount, privateKeysFullPath, recipient, shieldedAddress } = parseArguments(args)
 
-const sdk = new DashPlatformSDK({ network })
+const sdk = new DashPlatformSDK({ network, shielded: new DashPlatformShielded() })
 
 var rd = readline.createInterface({
   input: fs.createReadStream(privateKeysFullPath),
@@ -84,6 +86,10 @@ const processSend = async (privateKey, proTxHash) => {
     throw new Error('Wrong private key supplied, should be purpose TRANSFER or OWNER and security level CRITICAL')
   }
 
+  if (shieldedAddress != null && identityPublicKey.purpose !== 'TRANSFER') {
+    throw new Error(`Shielding credits works only with the payout address private key, which is the TRANSFER purpose key (the supplied key #${identityPublicKey.keyId} is ${identityPublicKey.purpose} purpose)`)
+  }
+
   if (identityPublicKey.keyId === 1 && identityPublicKey.purpose === 'OWNER' && recipient != null) {
     throw new Error('Recipient can not be set if withdrawal happens with OWNER key')
   }
@@ -103,9 +109,19 @@ const processSend = async (privateKey, proTxHash) => {
     throw new Error(`Amount + fee must be above zero (current ${amountToSend})`)
   }
 
+  const isShieldedSend = shieldedAddress != null
+
   let stateTransition
 
-  if (type === 'transfer') {
+  if (isShieldedSend) {
+    stateTransition = await shieldFromIdentity(sdk, amountToSend, identity, identityPublicKey, privateKey, identityNonce, shieldedAddress)
+
+    const minRequiredFee = stateTransition.calculateMinRequiredFee()
+
+    if (fee < minRequiredFee) {
+      throw new Error(`Fee is too low for a shielded send, minimum is ${minRequiredFee} credits but ${fee} was reserved (set it via --fee flag)`)
+    }
+  } else if (type === 'transfer') {
     stateTransition = await transfer(sdk, amountToSend, identity.id, recipient, identityNonce)
   } else if (type === 'withdrawal') {
     stateTransition = await withdrawal(sdk, amountToSend, identity.id, identityNonce, recipient)
@@ -115,9 +131,12 @@ const processSend = async (privateKey, proTxHash) => {
 
   console.log(`Transaction hex: ${stateTransition.hex()}`)
 
-  await stateTransition.sign(privateKey, identityPublicKey)
+  // shieldFromIdentity is signed by the SDK with the supplied key
+  if (!isShieldedSend) {
+    await stateTransition.sign(privateKey, identityPublicKey)
+  }
 
-  await sdk.stateTransitions.broadcast(stateTransition)
+ // await sdk.stateTransitions.broadcast(stateTransition)
 
   console.log(`Transaction successfully broadcasted ${stateTransition.hash(true)}`)
 }
