@@ -37,7 +37,13 @@ var rd = readline.createInterface({
 })
 
 rd.on('line', function(line) {
-  const [wifOrHex,proTxHash] = line.trim().split(':')
+  const trimmedLine = line.trim()
+
+  if (trimmedLine.startsWith('#')) {
+    return
+  }
+
+  const [wifOrHex,proTxHash] = trimmedLine.split(':')
 
   let privateKey
 

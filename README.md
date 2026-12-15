@@ -27,6 +27,16 @@ npx dash-platform-mass-send --private-keys-path private_keys.txt --network testn
 3) npm install
 4) create a txt file `private_keys.txt` with private keys from your identities
 
+Private keys can be written as a WIF or as a hex string, one per line. Append `:proTxHash` when the
+credits belong to a masternode identity that has to be looked up by its ProRegTx hash. Any line
+starting with `#` is ignored, so a key can be commented out without deleting it:
+
+```
+cSwpp87C....
+# cSwpp87C....
+f1e2d3c4b5a6f7e8d9c0b1a2f3e4d5c6b7a8f9e0d1c2b3a4f5e6d7c8b9a0f1e2:a1b2c3...
+```
+
 ### Execute script
 
 #### Withdraw all credits to Dash Core (L1) address:
