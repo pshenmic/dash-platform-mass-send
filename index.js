@@ -31,6 +31,13 @@ const { fee, network, type, amount, privateKeysFullPath, recipient, shieldedAddr
 
 const sdk = new DashPlatformSDK({ network, shielded: new DashPlatformShielded() })
 
+// ShieldedController caches the builder instance before its native init() — the Halo 2
+// setup key build, several seconds — resolves, and every line below kicks off processSend
+// concurrently, so keys racing the first shielded call would get a builder whose native
+// bindings are not set yet and fail on "Cannot read properties of undefined (reading
+// 'shieldFromIdentity')". Warm the builder once, up front, and gate every send on it.
+const shieldedReady = shieldedAddress != null ? sdk.shielded.init() : Promise.resolve()
+
 var rd = readline.createInterface({
   input: fs.createReadStream(privateKeysFullPath),
   console: false
@@ -61,7 +68,8 @@ rd.on('line', function(line) {
   }
 
   // todo check network of private key
-  processSend(privateKey, proTxHash)
+  shieldedReady
+    .then(() => processSend(privateKey, proTxHash))
     .catch((err) => console.error(`Error during processing private key (${wifOrHex.substring(0,8)}....): ${err?.message ?? (typeof err?.toString === 'function' && err.toString()) ?? err }`))
     .finally(() => console.log())
 });
