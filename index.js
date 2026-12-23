@@ -152,7 +152,7 @@ const processSend = async (privateKey, proTxHash) => {
     await stateTransition.sign(privateKey, identityPublicKey)
   }
 
- // await sdk.stateTransitions.broadcast(stateTransition)
+  await sdk.stateTransitions.broadcast(stateTransition)
 
   console.log(`Transaction successfully broadcasted ${stateTransition.hash(true)}`)
 }
