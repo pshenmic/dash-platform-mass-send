@@ -18,12 +18,19 @@ const SHIELDED_ADDRESS_PREFIXES = {
 const getShieldedAddressNetwork = (address) =>
   Object.keys(SHIELDED_ADDRESS_PREFIXES).find((network) => address.startsWith(SHIELDED_ADDRESS_PREFIXES[network]))
 
+// http is allowed for a local node, https for everything else
+const DAPI_URL_PATTERN = /^https?:\/\/\S+$/
+
 module.exports = function (args) {
   const amount = args['--amount']
   const type = args['--type']
   const recipient = args['--recipient']
   const privateKeysPath = args['--private-keys-path']
   const network = args['--network']
+  const dapiUrls = args['--dapi-url']
+    ?.split(',')
+    .map((url) => url.trim().replace(/\/+$/, '').trim())
+    .filter((url) => url.length > 0)
 
   if (!type) {
     throw new Error('Type of mass send must be specified via --type flag')
@@ -43,6 +50,14 @@ module.exports = function (args) {
 
   if (network !== 'testnet' && network !== 'mainnet') {
     throw new Error('Network could only testnet or mainnet')
+  }
+
+  if (dapiUrls != null) {
+    const invalidUrl = dapiUrls.find((url) => !DAPI_URL_PATTERN.test(url))
+
+    if (invalidUrl != null) {
+      throw new Error(`Invalid DAPI url supplied via --dapi-url flag: ${invalidUrl}, it must start with http:// or https://`)
+    }
   }
 
   if (type === 'transfer' && !recipient) {
@@ -79,5 +94,5 @@ module.exports = function (args) {
     throw new Error(`Could not find private keys file at path ${privateKeysFullPath}`)
   }
 
-  return {amount, type, privateKeysPath, recipient, network, privateKeysFullPath, fee, shieldedAddress}
+  return {amount, type, privateKeysPath, recipient, network, privateKeysFullPath, fee, shieldedAddress, dapiUrls}
 }

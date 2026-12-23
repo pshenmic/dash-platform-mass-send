@@ -75,3 +75,19 @@ amount.
 The private key of the shielded address itself is never needed by this tool — the credits are
 shielded to an address that only its owner (the one holding the seed) can spend.
 
+#### Send through your own DAPI node
+
+By default the SDK bootstraps against the public DAPI seed nodes. Pass `--dapi-url` to pin the tool to
+your own endpoint instead — useful for a local node or a private validator:
+
+```
+npx dash-platform-mass-send --private-keys-path private_keys.txt --network testnet --recipient yMVL4WGPLyskTEkhF8BuYHF4R7B8Bxne2N --type withdrawal --dapi-url https://1.2.3.4:26658
+```
+
+The url must start with `https://`, or `http://` for a local connection. Several urls can be given as a
+comma separated list, in which case the SDK rotates between them:
+
+```
+--dapi-url https://1.2.3.4:26658,https://5.6.7.8:26658
+```
+

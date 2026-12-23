@@ -18,6 +18,7 @@ const args = arg({
   '--recipient': String,
   '--private-keys-path': String,
   '--network': String,
+  '--dapi-url': String,
   '--fee': Number,
 
   '-a': '--amount',
@@ -25,11 +26,12 @@ const args = arg({
   '-r': '--recipient',
   '-p': '--private-keys-path',
   '-n': '--network',
+  '-d': '--dapi-url',
 })
 
-const { fee, network, type, amount, privateKeysFullPath, recipient, shieldedAddress } = parseArguments(args)
+const { fee, network, type, amount, privateKeysFullPath, recipient, shieldedAddress, dapiUrls } = parseArguments(args)
 
-const sdk = new DashPlatformSDK({ network, shielded: new DashPlatformShielded() })
+const sdk = new DashPlatformSDK({ network, shielded: new DashPlatformShielded(), ...(dapiUrls != null ? { dapiUrl: dapiUrls } : {}) })
 
 // ShieldedController caches the builder instance before its native init() — the Halo 2
 // setup key build, several seconds — resolves, and every line below kicks off processSend
